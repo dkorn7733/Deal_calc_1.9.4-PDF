@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Підсумок — калькулятор витрат (v2.0 split rate fix PDF clean)</title>
+<style>
+:root{
+  --bg:#f7f8fb; --card:#ffffff; --text:#0b1220; --muted:#4b5563;
+  --border:#e5e7eb; --soft:#f0f2f7; --accent:#f5b301; --ring:rgba(245,179,1,.35);
+  --buyer:#e6f8ee; --seller:#e8f0ff; --split:#fff7d6;
+  --buyer-t:#166534; --seller-t:#1e40af; --split-t:#a16207;
+}
+html[data-theme="dark"]{
+  --bg:#1b1d20; --card:#2b2e33; --text:#f9fafb; --muted:#e5e7eb;
+  --border:#3f434a; --soft:#32363b; --accent:#f5b301; --ring:rgba(245,179,1,.28);
+  --buyer:#123a24; --seller:#132845; --split:#3a3418;
+  --buyer-t:#b6f7d6; --seller-t:#d3e6ff; --split-t:#fde68a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.48 system-ui,-apple-system,Segoe UI,Roboto,Noto Sans,Arial}
+.wrap{max-width:1240px;margin:18px auto;padding:0 12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;gap:12px;align-items:center}
+.logo{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(135deg,#111,#222);border:1px solid #000;color:#f5b301;font-weight:900}
+.tag{font-size:12px;background:var(--soft);color:#111;border:1px solid var(--border);padding:2px 8px;border-radius:999px}
+.grid{display:grid;gap:12px}
+@media(min-width:980px){.grid{grid-template-columns:340px 1fr}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;box-shadow:0 6px 16px rgba(0,0,0,.05)}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text)}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--ring);outline:none}
+.stack{display:grid;gap:10px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#priceUsd,#valUsd{font-size:20px;font-weight:700}
+#priceUah,#valUah{font-size:18px;font-weight:600}
+.btn{cursor:pointer;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);padding:8px 10px;border-radius:10px}
+.btn.primary{background:var(--accent);color:#111;border-color:#e4a400}
+.btn.secondary{background:var(--card);color:var(--text)}
+.btnbar{display:flex;flex-wrap:wrap;gap:8px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:0 10px;table-layout:auto}
+th,td{padding:8px 10px;vertical-align:middle}
+th{font-size:12px;color:var(--muted);text-align:left;white-space:nowrap}
+tr{background:var(--card);border:1px solid var(--border)}
+tr td:first-child, tr th:first-child{border-top-left-radius:10px;border-bottom-left-radius:10px}
+tr td:last-child, tr th:last-child{border-top-right-radius:10px;border-bottom-right-radius:10px}
+th.col-type, td.col-type{min-width:90px}
+th.col-base, td.col-base{min-width:180px}
+th.col-sum, td.col-sum{min-width:210px}
+td.col-base .ratebox input{max-width:130px}
+.right{text-align:right}
+.ratebox{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ratebox input{max-width:120px}
+.payerSel{min-width:150px;border-radius:999px;font-weight:700}
+.pay-none{background:#f3f4f6;color:#374151}
+html[data-theme="dark"] .pay-none{background:#3a3d42;color:#e5e7eb}
+.pay-buyer{background:var(--buyer);color:var(--buyer-t)}
+.pay-seller{background:var(--seller);color:var(--seller-t)}
+.pay-split{background:var(--split);color:var(--split-t)}
+.sumCell{text-align:left;white-space:nowrap}
+.sumCell .usd{font-weight:700;line-height:1.12;display:block}
+.sumCell .uah{font-size:12px;opacity:.9;display:block}
+.summary{margin-top:10px;display:grid;gap:10px}
+.summary .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.summary .cell{border:1px solid var(--border);border-radius:12px;padding:10px 14px;background:var(--card)}
+.summary .usdB{font-weight:800;font-size:17px;white-space:nowrap}
+.summary .uahM{opacity:.9;font-size:13px}
+.sharegrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.sharecard{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px}
+#buyerShare{background:color-mix(in oklab, var(--buyer) 55%, var(--card))}
+#sellerShare{background:color-mix(in oklab, var(--seller) 55%, var(--card))}
+.sharemeta{opacity:.9;font-size:12px;margin:.25rem 0 .5rem}
+.sharetable,.sharetotals{width:100%;border-collapse:collapse}
+.sharetable th,.sharetable td,.sharetotals th,.sharetotals td{border:1px solid var(--border);padding:6px 8px;font-size:13px}
+.sharetotals th{background:#fff2bf;color:#111}
+html[data-theme="dark"] .sharetotals th{background:#4a3d16;color:#fff}
+@media print{
+  @page { margin: 12mm; }
+  body * { visibility: hidden !important; }
+  #printArea, #printArea * { visibility: visible !important; }
+  #printArea { display:block!important; position:absolute; left:0; top:0; width:100%; margin:0; padding:0; }
+  #printArea .card { box-shadow:none!important; border:1px solid var(--border); }
+  #printArea table th,
+  #printArea table td { text-align:center!important; vertical-align:middle!important; }
+  #printArea .sumCell,
+  #printArea .usd,
+  #printArea .uah { text-align:center!important; display:block; }
+  header,.grid,.summary,.sharegrid,.no-print { display:none!important; }
+}
+.print-area{display:none}
+@media(max-width:980px){
+  .row2{grid-template-columns:1fr}
+  th.col-type, td.col-type{min-width:88px}
+  th.col-base, td.col-base{min-width:170px}
+  th.col-sum, td.col-sum{min-width:200px}
+  .payerSel{min-width:140px}
+}
+
+/* ==== CENTER TABLES (UI + PDF) ==== */
+.sharetable th,
+.sharetable td {
+  text-align: center !important;
+  vertical-align: middle;
+}
+.sumCell {
+  text-align: center !important;
+}
+.sumCell .usd,
+.sumCell .uah {
+  text-align: center !important;
+  display:block;
+}
+
+
+/* ==== BANK-STYLE CLIENT PDF ==== */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #printArea,
+  #printArea * {
+    visibility: visible !important;
+  }
+
+  #printArea {
+    display: block !important;
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    background: #ffffff !important;
+  }
+
+  #printArea .card {
+    box-shadow: none !important;
+    border: 1px solid #dfe3ea !important;
+    border-radius: 18px !important;
+    padding: 22px !important;
+    background: #f8fbff !important;
+  }
+
+  #printArea.buyer-pdf .card {
+    background: #edf9f3 !important;
+    border-color: #cfeee0 !important;
+  }
+
+  #printArea.seller-pdf .card {
+    background: #edf4ff !important;
+    border-color: #d4e5ff !important;
+  }
+
+  #printArea .logo {
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 14px !important;
+    background: #ffffff !important;
+    color: #9ca3af !important;
+    border: 1.5px solid #111827 !important;
+    font-weight: 900 !important;
+  }
+
+  #printArea #printTitle {
+    font-size: 24px !important;
+    font-weight: 850 !important;
+    color: #111827 !important;
+    letter-spacing: -0.02em !important;
+  }
+
+  #printArea #printRole {
+    display: none !important;
+  }
+
+  #printArea #printMeta {
+    background: #ffffff !important;
+    border: 1px solid #dfe3ea !important;
+    color: #111827 !important;
+    font-size: 12px !important;
+    padding: 6px 12px !important;
+    border-radius: 999px !important;
+  }
+
+  #printArea hr {
+    border: 0 !important;
+    height: 1px !important;
+    background: #9ca3af !important;
+    margin: 14px 0 12px !important;
+  }
+
+  #printArea table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    margin: 12px 0 0 !important;
+    background: #ffffff !important;
+    border: 1px solid #dde3ea !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+  }
+
+  #printArea table th {
+    background: #fff1b8 !important;
+    color: #111827 !important;
+    font-weight: 800 !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+    padding: 9px 10px !important;
+    border: 1px solid #dde3ea !important;
+  }
+
+  #printArea table td {
+    background: #ffffff !important;
+    color: #111827 !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+    padding: 9px 10px !important;
+    border: 1px solid #dde3ea !important;
+    font-size: 14px !important;
+  }
+
+  #printArea table:first-of-type td:nth-child(2),
+  #printArea .sumCell .usd {
+    font-weight: 650 !important;
+    color: #0f172a !important;
+  }
+
+  #printArea .sumCell {
+    text-align: center !important;
+  }
+
+  #printArea .sumCell .usd,
+  #printArea .sumCell .uah {
+    display: block !important;
+    text-align: center !important;
+  }
+
+  #printArea .sumCell .uah {
+    font-size: 12px !important;
+    color: #4b5563 !important;
+    font-weight: 400 !important;
+    margin-top: 2px !important;
+  }
+}
+
+
+/* ==== COURSE FIELD EMPHASIS ==== */
+#fx{
+  font-size:20px !important;
+  font-weight:700 !important;
+  padding:12px 14px !important;
+  min-height:52px !important;
+}
+
+
+
+
+
+
+
+
+
+/* ==== COURSE NOTE FULL CARD WIDTH ==== */
+.fx-note{
+  display:block;
+  width:100%;
+  margin-top:6px;
+  margin-bottom:8px;
+  font-size:14px !important;
+  line-height:1.45 !important;
+  color:var(--muted);
+}
+.fx-note a{
+  color:#1d4ed8;
+  text-decoration:underline;
+}
+
+
+/* center table headers */
+table th{
+  text-align:center !important;
+  vertical-align:middle !important;
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">TC</div>
+      <div>
+        <h1 style="margin:0">Калькулятор витрат по угоді</h1>
+        <div class="tag">v2.0 split rate fix</div>
+      </div>
+    </div>
+    <div class="no-print" style="display:flex;gap:8px;align-items:center">
+      <button id="themeToggle" class="btn secondary" title="Перемкнути тему">🌙 Темна</button>
+      <span class="tag" id="todayTag"></span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card no-print">
+      <div class="stack">
+        <div class="row2">
+          <div>
+            <label>Ціна об'єкта, $</label>
+            <input id="priceUsd" type="number" step="0.01" value="80000"/>
+          </div>
+          <div>
+            <label>Ціна об'єкта, ₴</label>
+            <input id="priceUah" type="number" step="1" value="3360000" disabled/>
+          </div>
+        </div>
+
+        <div class="row2">
+          <div>
+            <label>Оцінка об'єкта, $</label>
+            <input id="valUsd" type="number" step="0.01" value="80000"/>
+          </div>
+          <div>
+            <label>Оцінка об'єкта, ₴</label>
+            <input id="valUah" type="number" step="1" value="3360000" disabled/>
+          </div>
+        </div>
+        <div class="row2">
+          <div>
+            <label>Курс USD/UAH — 2 знаки</label>
+            <input id="fx" type="number" step="0.01" value="42.00"/>
+          </div>
+<div class="fx-note">
+Курс: середнє між «купівля» та «продаж» на Мінфін Валютний аукціон
+(<a href="https://minfin.com.ua/ua/currency/auction/" target="_blank">посилання</a>).
+Введи курс вручну.
+</div>
+          
+        </div>
+        <div class="btnbar">
+          <button class="btn primary" id="pdfBuyer">PDF для Покупця</button>
+          <button class="btn primary" id="pdfSeller">PDF для Продавця</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Стаття</th>
+            <th class="col-type">Тип</th>
+            <th class="col-base right">База/Ставка</th>
+            <th>Платник</th>
+            <th class="col-sum">Сума</th>
+            <th>Покупець</th>
+            <th>Продавець</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      </div>
+
+      <div class="summary">
+        <div class="row">
+          <div class="cell">
+            <strong>Витрати покупця</strong>
+            <div id="buyerTotalUSD" class="usdB">—</div>
+            <div id="buyerTotalUAH" class="uahM">—</div>
+          </div>
+          <div class="cell">
+            <strong>Витрати продавця</strong>
+            <div id="sellerTotalUSD" class="usdB">—</div>
+            <div id="sellerTotalUAH" class="uahM">—</div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="cell">
+            <strong>Покупець: Вартість об'єкту з усіма витратами</strong>
+            <div id="buyerAllInUSD" class="usdB">—</div>
+            <div id="buyerAllInUAH" class="uahM">—</div>
+          </div>
+          <div class="cell">
+            <strong>Продавець: Чистими на руки</strong>
+            <div id="sellerNetUSD" class="usdB">—</div>
+            <div id="sellerNetUAH" class="uahM">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sharegrid no-print">
+        <div class="sharecard" id="buyerShare">
+          <h3>Покупець — деталізація витрат</h3>
+          <div class="sharemeta" id="buyerShareMeta">—</div>
+          <div id="buyerShareTotals"></div>
+          <div style="height:8px"></div>
+          <div id="buyerShareTable"></div>
+        </div>
+        <div class="sharecard" id="sellerShare">
+          <h3>Продавець — деталізація витрат</h3>
+          <div class="sharemeta" id="sellerShareMeta">—</div>
+          <div id="sellerShareTotals"></div>
+          <div style="height:8px"></div>
+          <div id="sellerShareTable"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- PRINT: чистий PDF-блок тільки для вибраної сторони -->
+<div class="print-area" id="printArea">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <div style="display:flex;gap:10px;align-items:center">
+        <div class="logo">TC</div>
+        <div>
+          <div id="printTitle" style="font-weight:900;font-size:20px">Підсумок</div>
+          <div id="printRole" class="tag">—</div>
+        </div>
+      </div>
+      <div class="tag" id="printMeta"></div>
+    </div>
+    <hr/>
+    <div id="printTotals"></div>
+    <div style="height:12px"></div>
+    <div id="printDetails"></div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'tc_calc_v20_bank_pdf_final';
+const POSITIONS = [
+  {name:"ПДФО",type:"percent",rate:0.05,fixed:0,allocDefault:"none"},
+  {name:"Військовий збір",type:"percent",rate:0.05,fixed:0,allocDefault:"none"},
+  {name:"Державне мито",type:"percent",rate:0.01,fixed:0,allocDefault:"none"},
+  {name:"Пенсійний фонд",type:"percent",rate:0.01,fixed:0,allocDefault:"none"},
+  {name:"Послуги агенції",type:"percent",rate:0.05,fixed:0,fixedUsd:0,allocDefault:"none"},
+  {name:"Нотаріальні послуги",type:"fixed",rate:0,fixed:10000,allocDefault:"none"},
+  {name:"Експертна оцінка",type:"fixed",rate:0,fixed:1000,allocDefault:"none"},
+  {name:"Довідка БТІ",type:"fixed",rate:0,fixed:2300,allocDefault:"none"},
+  {name:"Новий технічний паспорт",type:"fixed",rate:0,fixed:2500,allocDefault:"none"},
+  {name:"Інші витрати",type:"fixed",rate:0,fixed:0,allocDefault:"none"},
+];
+
+const $=s=>document.querySelector(s);
+const num=v=>isFinite(+v)?+v:0;
+const fmtUAH=n=>new Intl.NumberFormat('uk-UA',{maximumFractionDigits:0}).format(n)+" грн";
+const fmtUSD=n=>"$"+new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(n).replace(/,/g,' ');
+const plain=n=>new Intl.NumberFormat('uk-UA',{maximumFractionDigits:0}).format(n);
+const getFx = ()=> { const v=num($('#fx').value); return v>0?v:0.0001; };
+const toUSD = uah => uah / getFx();
+
+// ——— STATE ———
+function saveState(){
+  try{
+    const rows = POSITIONS.map((it,i)=>{
+      const row = document.querySelector(`[data-row="${i}"]`);
+      const type = row.querySelector('.typeSel').value;
+      const rateInput = row.querySelector('.rateInput');
+      const fixedInput = row.querySelector('.fixedInput');
+      const usdInput = row.querySelector('.usdInput');
+      const payer = row.querySelector('.payerSel').value;
+      return {
+        type,
+        rate: type==='percent' ? num(rateInput.value)/100 : (it.rate||0),
+        fixed: type==='fixed' ? num(fixedInput.value) : (it.fixed||0),
+        fixedUsd: type==='usd' ? num(usdInput.value) : (it.fixedUsd||0),
+        allocDefault: payer,
+      };
+    });
+    const payload={
+      priceUsd: num($('#priceUsd').value),
+      valUsd: num($('#valUsd').value),
+      fx: getFx(),
+      city: null,
+      theme: document.documentElement.getAttribute('data-theme'),
+      rows
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  }catch(e){}
+}
+function loadState(){
+  try{
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(!raw) return;
+    const s=JSON.parse(raw);
+    if(isFinite(s.priceUsd)) $('#priceUsd').value=s.priceUsd;
+    if(isFinite(s.valUsd))   $('#valUsd').value=s.valUsd;
+    if(isFinite(s.fx))       $('#fx').value=Number(s.fx).toFixed(2);
+    
+    if(s.theme)              document.documentElement.setAttribute('data-theme', s.theme);
+    // рендер після відновлення
+    render();
+    if(Array.isArray(s.rows)){
+      s.rows.forEach((r,i)=>{
+        const row = document.querySelector(`[data-row="${i}"]`);
+        if(!row) return;
+        const typeSel = row.querySelector('.typeSel');
+        typeSel.value = r.type || typeSel.value;
+        typeSel.dispatchEvent(new Event('change'));
+        const rateInput = row.querySelector('.rateInput');
+        const fixedInput = row.querySelector('.fixedInput');
+        const usdInput = row.querySelector('.usdInput');
+        if(r.type==='percent' && rateInput){ rateInput.value=( (r.rate??0)*100 ).toFixed(2); }
+        if(r.type==='fixed'   && fixedInput){ fixedInput.value=( r.fixed??0 ); }
+        if(r.type==='usd'     && usdInput){ usdInput.value=( r.fixedUsd??0 ); }
+        const payerSel = row.querySelector('.payerSel');
+        payerSel.value = r.allocDefault || 'none';
+        stylePayer(payerSel);
+      });
+      render();
+    }
+  }catch(e){}
+}
+
+// ——— SYNC ———
+function syncUsdUah(){
+  // важливо: НЕ перезаписуємо #fx під час набору, щоб не ламати ручний ввід
+  $('#priceUah').value = Math.round(num($('#priceUsd').value)*getFx());
+  $('#valUah').value   = Math.round(num($('#valUsd').value)*getFx());
+}
+
+// ——— HELPERS ———
+function allocSplit(sum, who){
+  if(who==='buyer') return {buyer:sum, seller:0};
+  if(who==='seller') return {buyer:0, seller:sum};
+  if(who==='split') return {buyer:sum/2, seller:sum/2};
+  return {buyer:0, seller:0};
+}
+function stylePayer(sel){
+  sel.classList.remove('pay-none','pay-buyer','pay-seller','pay-split');
+  sel.classList.add(sel.value==='buyer'?'pay-buyer':sel.value==='seller'?'pay-seller':sel.value==='split'?'pay-split':'pay-none');
+}
+function isWithBankFee(name){
+  return name==="ПДФО" || name==="Військовий збір" || name==="Пенсійний фонд";
+}
+
+// ——— RENDER ———
+function render(){
+  syncUsdUah();
+  const price = num($('#priceUah').value);
+  const valuation = num($('#valUah').value);
+  const tb = $('#tbody'); tb.innerHTML='';
+
+  let buyer=0,seller=0;
+
+  POSITIONS.forEach((it,idx)=>{
+    const tr=document.createElement('tr');
+    tr.setAttribute('data-row', idx);
+
+    const tdName=document.createElement('td'); tdName.textContent=it.name; tr.appendChild(tdName);
+
+    const tdType=document.createElement('td'); tdType.className='col-type';
+    const selType=document.createElement('select'); selType.className='typeSel';
+    selType.innerHTML =
+      (it.name==='Послуги агенції'
+        ? '<option value="percent">%</option><option value="fixed">₴</option><option value="usd">$</option>'
+        : '<option value="percent">%</option><option value="fixed">₴</option>');
+    selType.value=it.type;
+    selType.onchange=e=>{ it.type=e.target.value; render(); saveState(); };
+    tdType.appendChild(selType); tr.appendChild(tdType);
+
+    const tdRate=document.createElement('td'); tdRate.className='col-base right';
+    const box=document.createElement('div'); box.className='ratebox';
+    if(it.type==='percent'){
+      const inp=document.createElement('input'); inp.type='number'; inp.step='0.01'; inp.value=(it.allocDefault==='split' ? it.rate*50 : (it.allocDefault==='split' ? it.rate*50 : it.rate*100)).toFixed(2); inp.className='rateInput';
+      const s=document.createElement('span'); s.textContent='%';
+      inp.oninput=e=>{ it.rate=num(e.target.value)/100; }; // набираємо вільно
+      inp.onblur =()=>{ render(); saveState(); };          // перерахуємо після вводу
+      box.append(inp,s);
+    }else if(it.type==='usd'){
+      const inp=document.createElement('input'); inp.type='number'; inp.step='1'; inp.value=(it.fixedUsd||0).toFixed(0); inp.className='usdInput';
+      const s=document.createElement('span'); s.textContent='$';
+      inp.oninput=e=>{ it.fixedUsd=num(e.target.value); };
+      inp.onblur =()=>{ render(); saveState(); };
+      box.append(inp,s);
+    }else{
+      const inp=document.createElement('input'); inp.type='number'; inp.step='1'; inp.value=(it.fixed||0).toFixed(0); inp.className='fixedInput';
+      const s=document.createElement('span'); s.textContent='₴';
+      inp.oninput=e=>{ it.fixed=num(e.target.value); };
+      inp.onblur =()=>{ render(); saveState(); };
+      box.append(inp,s);
+    }
+    tdRate.appendChild(box); tr.appendChild(tdRate);
+
+    const tdP=document.createElement('td');
+    const sel=document.createElement('select'); sel.className='payerSel';
+    sel.innerHTML='<option value="none">-</option><option value="buyer">Покупець</option><option value="seller">Продавець</option><option value="split">Навпіл</option>';
+    sel.value=it.allocDefault||'none'; stylePayer(sel);
+    sel.onchange=e=>{ it.allocDefault=e.target.value; stylePayer(sel); render(); saveState(); };
+    tdP.appendChild(sel); tr.appendChild(tdP);
+
+    const isPct = it.type==='percent';
+    const base  = (isPct && it.name!=='Послуги агенції') ? valuation : price;
+    let sumUAH = it.type==='usd' ? (it.fixedUsd||0)*getFx() : (isPct? base*(it.rate||0) : (it.fixed||0));
+    // +1% банківська комісія для вказаних податків/зборів
+    if(isWithBankFee(it.name)) sumUAH *= 1.01;
+
+    const alloc = allocSplit(sumUAH, sel.value);
+    buyer += alloc.buyer; seller += alloc.seller;
+
+    const tdSum=document.createElement('td'); tdSum.className='col-sum sumCell';
+    tdSum.innerHTML = `<div class="usd">${fmtUSD(toUSD(sumUAH))}</div><div class="uah">${fmtUAH(sumUAH)}</div>`;
+    const tdB=document.createElement('td'); tdB.className='sumCell';
+    tdB.innerHTML = alloc.buyer?`<div class="usd">${fmtUSD(toUSD(alloc.buyer))}</div><div class="uah">${fmtUAH(alloc.buyer)}</div>`:'—';
+    const tdS=document.createElement('td'); tdS.className='sumCell';
+    tdS.innerHTML = alloc.seller?`<div class="usd">${fmtUSD(toUSD(alloc.seller))}</div><div class="uah">${fmtUAH(alloc.seller)}</div>`:'—';
+    tr.append(tdSum,tdB,tdS);
+    tb.appendChild(tr);
+  });
+
+  $('#buyerTotalUSD').textContent = fmtUSD(toUSD(buyer));
+  $('#buyerTotalUAH').textContent = fmtUAH(buyer);
+  $('#sellerTotalUSD').textContent = fmtUSD(toUSD(seller));
+  $('#sellerTotalUAH').textContent = fmtUAH(seller);
+
+  const allIn = price + buyer;
+  const net   = price - seller;
+  $('#buyerAllInUSD').textContent = fmtUSD(toUSD(allIn));
+  $('#buyerAllInUAH').textContent = fmtUAH(allIn);
+  $('#sellerNetUSD').textContent = fmtUSD(toUSD(net));
+  $('#sellerNetUAH').textContent = fmtUAH(net);
+
+  window._calc = {price, valuation, buyer, seller};
+  buildShare('buyer'); buildShare('seller');
+}
+
+// ——— Totals table for screen & print ———
+function totalsTable(role){
+  const {price, valuation, buyer, seller}=window._calc||{price:0,valuation:0,buyer:0,seller:0};
+  const exp = role==='buyer'?buyer:seller;
+  const lastRow = role==='buyer'
+    ? `<tr><td>Вартість об'єкту з усіма витратами</td><td class="usdB">${plain(toUSD(price+exp))}</td><td>${plain(price+exp)}</td></tr>`
+    : `<tr><td>Чистими на руки</td><td class="usdB">${plain(toUSD(price-exp))}</td><td>${plain(price-exp)}</td></tr>`;
+  return `
+  <table class="sharetotals">
+    <thead><tr><th>Показник</th><th>$</th><th>₴</th></tr></thead>
+    <tbody>
+      <tr><td>Вартість (ціна)</td><td class="usdB">${plain(toUSD(price))}</td><td>${plain(price)}</td></tr>
+      <tr><td>Оцінка</td><td class="usdB">${plain(toUSD(valuation))}</td><td>${plain(valuation)}</td></tr>
+      <tr><td>${role==='buyer'?'Сума витрат покупця':'Сума витрат продавця'}</td><td class="usdB">${plain(toUSD(exp))}</td><td>${plain(exp)}</td></tr>
+      ${lastRow}
+    </tbody>
+  </table>`;
+}
+
+// ——— Detail table for PDF: only payments of selected side ———
+function detailsTable(role){
+  const price = num($('#priceUah').value);
+  const valuation = num($('#valUah').value);
+
+  const rows = POSITIONS.map(it=>{
+    const isPct = it.type==='percent';
+    const base  = (isPct && it.name!=='Послуги агенції') ? valuation : price;
+    let sumUAH = it.type==='usd' ? (it.fixedUsd||0)*getFx() : (isPct? base*(it.rate||0) : (it.fixed||0));
+    if(isWithBankFee(it.name)) sumUAH *= 1.01;
+    const alloc = allocSplit(sumUAH, it.allocDefault||'none');
+    return {
+      name: it.name,
+      base: isPct ? ((it.allocDefault==='split' ? it.rate*50 : (it.allocDefault==='split' ? it.rate*50 : it.rate*100)).toFixed(2)+'%') : (it.type==='usd'?'$ фікс.':'₴ фікс.'),
+      buyer: alloc.buyer,
+      seller: alloc.seller
+    };
+  });
+
+  const filtered = role==='buyer' ? rows.filter(r=>r.buyer>0) : rows.filter(r=>r.seller>0);
+  let html = `<table class="sharetable"><thead><tr><th>Стаття</th><th>База</th><th>Сума</th></tr></thead><tbody>`;
+
+  if(!filtered.length){
+    html += `<tr><td colspan="3">Платежі для цієї сторони не обрані</td></tr>`;
+  } else {
+    filtered.forEach(r=>{
+      const v = role==='buyer' ? r.buyer : r.seller;
+      html += `<tr><td>${r.name}</td><td>${r.base}</td><td><div class="sumCell"><div class="usd">${fmtUSD(toUSD(v))}</div><div class="uah">${fmtUAH(v)}</div></div></td></tr>`;
+    });
+  }
+
+  html += `</tbody></table>`;
+  return html;
+}
+
+// ——— Detail blocks (on-screen) ———
+function buildShare(role){
+  const price = num($('#priceUah').value);
+  const valuation = num($('#valUah').value);
+  const rows = POSITIONS.map(it=>{
+    const isPct = it.type==='percent';
+    const base  = (isPct && it.name!=='Послуги агенції') ? valuation : price;
+    let sumUAH = it.type==='usd' ? (it.fixedUsd||0)*getFx() : (isPct? base*(it.rate||0) : (it.fixed||0));
+    if(isWithBankFee(it.name)) sumUAH *= 1.01;
+    const alloc = allocSplit(sumUAH, it.allocDefault||'none');
+    return {name:it.name, base:isPct?(((it.allocDefault==='split' ? it.rate*50 : (it.allocDefault==='split' ? it.rate*50 : it.rate*100))).toFixed(2)+'%'):(it.type==='usd'?'$ фікс.':'₴ фікс.'), buyer:alloc.buyer, seller:alloc.seller};
+  });
+  const filt = role==='buyer'? rows.filter(r=>r.buyer>0): rows.filter(r=>r.seller>0);
+  const metaId = role==='buyer'? '#buyerShareMeta':'#sellerShareMeta';
+  const totalsId = role==='buyer'? '#buyerShareTotals':'#sellerShareTotals';
+  const tableId = role==='buyer'? '#buyerShareTable':'#sellerShareTable';
+  document.querySelector(metaId).textContent = `Дата: ${new Date().toLocaleDateString('uk-UA')} · Курс: ${getFx().toFixed(2)} ₴/$`;
+  document.querySelector(totalsId).innerHTML = totalsTable(role);
+
+  let html = `<table class="sharetable"><thead><tr><th>Стаття</th><th>База</th><th>Сума</th></tr></thead><tbody>`;
+  filt.forEach(r=>{
+    const v = role==='buyer'? r.buyer : r.seller;
+    html += `<tr><td>${r.name}</td><td style="text-align:right">${r.base}</td>
+      <td><div class="sumCell"><div class="usd">${fmtUSD(toUSD(v))}</div><div class="uah">${fmtUAH(v)}</div></div></td></tr>`;
+  });
+  html += `</tbody></table>`;
+  document.querySelector(tableId).innerHTML = html;
+}
+
+// ——— PRINT: тільки PDF-блок відповідної сторони ———
+function buildPrint(role){
+  const isBuyer = role === 'buyer';
+
+  const printArea = document.getElementById('printArea');
+  printArea.classList.remove('buyer-pdf','seller-pdf');
+  printArea.classList.add(isBuyer ? 'buyer-pdf' : 'seller-pdf');
+
+  const title = document.getElementById('printTitle');
+  if(title){
+    title.textContent = isBuyer ? 'Покупець — деталізація витрат' : 'Продавець — деталізація витрат';
+  }
+
+  document.getElementById('printRole').textContent = isBuyer ? 'Покупець' : 'Продавець';
+  document.getElementById('printMeta').textContent =
+    `Дата: ${new Date().toLocaleDateString('uk-UA')} · Курс: ${getFx().toFixed(2)} ₴/$`;
+
+  document.getElementById('printTotals').innerHTML =
+    totalsTable(role) + '<br>' + detailsTable(role);
+}
+function exportPDF(role){ buildPrint(role); window.print(); }
+
+// ——— Theme ———
+(function initTheme(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}");
+    let theme = saved.theme || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark':'light');
+    document.documentElement.setAttribute('data-theme', theme);
+    const btn = document.getElementById('themeToggle');
+    const sync=()=> btn.textContent = (document.documentElement.getAttribute('data-theme')==='dark'?'☀️ Світла':'🌙 Темна');
+    sync();
+    btn.onclick = ()=>{
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = (cur==='dark'?'light':'dark');
+      document.documentElement.setAttribute('data-theme', next);
+      try{
+        const st = JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}");
+        st.theme = next;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+      }catch(e){}
+      sync();
+    };
+  }catch(e){}
+})();
+
+// ——— Події ———
+document.addEventListener('input', (e)=>{
+  const id=e.target.id;
+  // ручне коригування курсу і цін — перерахунок одразу, без форс-форматування поля
+  if(id==='priceUsd'||id==='valUsd'||id==='fx'){ render(); saveState(); }
+});
+document.addEventListener('change',(e)=>{
+  if(e.target.matches('select')){ render(); saveState(); }
+});
+// акуратне форматування курсу до 2 знаків лише на blur
+document.getElementById('fx').addEventListener('blur', ()=>{
+  const v=getFx(); document.getElementById('fx').value=v.toFixed(2);
+  render(); saveState();
+});
+
+document.getElementById('pdfBuyer').onclick=()=>exportPDF('buyer');
+document.getElementById('pdfSeller').onclick=()=>exportPDF('seller');
+
+document.getElementById('todayTag').textContent = new Date().toLocaleDateString('uk-UA');
+render();
+loadState();
+</script>
+</body>
+</html>
